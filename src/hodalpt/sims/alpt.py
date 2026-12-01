@@ -176,9 +176,9 @@ def CSbox_galaxy(theta_gal, theta_rsd, dm_dir, Ngrid=256, Lbox=1000.,
 
     # Now assign positions
     if not silent: print('Preparing galaxy positions ...')
-    posxarr_prep, posyarr_prep, poszarr_prep = C.prepare_indices_array(posx, posy, posz, Ngrid, Lbox)
+    posxarr_prep, posyarr_prep, poszarr_prep, start = C.prepare_sorted(posx, posy, posz, Ngrid, Lbox)
     if not silent: print('Sampling galaxy positions ...')
-    posx, posy, posz = C.sample_galaxies(Lbox, Ngrid, posxarr_prep, posyarr_prep, poszarr_prep, ncounts)
+    posx, posy, posz = C.sample_galaxies_sorted_random(Lbox, Ngrid, posxarr_prep, posyarr_prep, poszarr_prep, start, ncounts)
 
     
     if rsd: 
