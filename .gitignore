@@ -211,3 +211,16 @@ webonx
 nb/
 !nb/subgrid_nlb_tests.ipynb
 !nb/cosmicsignal_demo.ipynb
+
+# macOS
+.DS_Store
+
+# TACC job logs
+slurm-*.out
+
+# compiled external code
+src/hodalpt/sims/2LPTic
+
+# trainset parameter files (regenerate with the paramlist.py scripts)
+bin/training_data/nlb_sims/paramlist.h5
+bin/training_data/lhc_hod_sims/paramlist_hod_nlbflow.h5
