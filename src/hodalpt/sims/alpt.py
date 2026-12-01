@@ -387,7 +387,9 @@ def _write_input_par_file(ngrid, lbox, seed, sfmodel, lambdath_tweb, lambdath_tw
     ff.write('write_box = true\n')
     ff.write('check_calibration = false\n')
     ff.write('#---------------------------------------------------------------------\n')
-    ff.write('z = %s\n' % zmin)
+    # keep z = 0: the output redshift comes from the z input file (zsnap);
+    # writing z = zmin here gave delta fields that were not at zsnap
+    ff.write('z = 0.\n')
     ff.write('zref = 127.\n')
     ff.write('slength = 5\n')
     ff.write('#---------------------------------------------------------------------\n')
