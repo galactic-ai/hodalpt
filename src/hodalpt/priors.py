@@ -304,3 +304,46 @@ def sample_HOD_realspace_array(seed=None, size=None, widen=1.05):
     t[..., 1] = np.maximum(t[..., 1], 1e-3)   # sigma_logM clip to positive
     t[..., 4] = np.maximum(t[..., 4], 1e-3)   # ditto for alpha
     return t
+
+
+def pip_cosmo_NLB(seed, cosmo, n_nlb_samp=1):
+    """ Cosmology-dependent physically informed prior on nonlocal bias:
+        theta_hod ~ p(theta_hod),  theta'_nlb ~ q_phi(theta_nlb | cosmo, theta_hod)
+
+    cosmo : (N, 5), columns (Omega_m, Omega_b, h, n_s, sigma_8)
+
+    Returns
+    -------
+    theta_hod : (N, 6), columns HOD_KEYS
+    theta_nlb : (n_nlb_samp, N, 80); theta_nlb[s, i] is conditioned on cosmo[i], theta_hod[i]
+    """
+    import torch  # only needed here, so the rest of the module works without torch/sbi
+
+    ss_hod, ss_nlb = np.random.SeedSequence(seed).spawn(2)
+    cosmo = np.atleast_2d(cosmo)
+    n = len(cosmo)
+
+    # emulator flow and its transforms (bin/npe/train_emu.py)
+    dat_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sims", "dat")
+    qphi = torch.load(os.path.join(dat_dir, "qphi.EMU.exp1.maf.emb.26.pt"),
+                      weights_only=False, map_location="cpu")
+    norm = np.load(os.path.join(dat_dir, "test_data.EMU.exp1.emb.npzx_norm.npz"))
+    bounds, log_cols, aidx = norm['bounds'].copy(), norm['log_cols'], norm['active_idx']
+
+    theta_hod = sample_HOD_realspace_array(ss_hod, n)
+    x_t = (np.hstack([cosmo, theta_hod]) - norm['mean']) / (norm['std'] + 1e-8)
+
+    x = torch.tensor(x_t, dtype=torch.float32)
+    with torch.random.fork_rng():
+        torch.manual_seed(int(ss_nlb.generate_state(1)[0]))
+        y = qphi.sample_batched((n_nlb_samp,), x=x, show_progress_bars=True).cpu().numpy()
+    assert y.shape == (n_nlb_samp, n, len(aidx)), y.shape
+
+    # Gaussianized -> physical; log-uniform columns (nmean) are transformed in log10
+    bounds[:, log_cols] = np.log10(bounds[:, log_cols])
+    th = cdf_transform(y, bounds)
+    th[..., log_cols] = 10**th[..., log_cols]
+
+    theta_nlb = np.zeros((n_nlb_samp, n, 80))
+    theta_nlb[..., aidx] = th
+    return theta_hod, theta_nlb
